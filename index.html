@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dark Shop Official</title>
+  <script src
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0a0a0a;
+      color: #ffffff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    
+    ::-webkit-scrollbar-track {
+      background: #1a1a1a;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+      background: #333;
+      border-radius: 3px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+      background: #444;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 5px rgba(139, 92, 246, 0.5); }
+      50% { box-shadow: 0 0 20px rgba(139, 92, 246, 0.8); }
+    }
+    
+    .animate-fadeIn {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+    
+    .animate-slideUp {
+      animation: slideUp 0.4s ease-out forwards;
+    }
+    
+    .animate-pulse {
+      animation: pulse 0.3s ease-out;
+    }
+    
+    .animate-shake {
+      animation: shake 0.3s ease-out;
+    }
+    
+    .animate-glow {
+      animation: glow 2s ease-in-out infinite;
+    }
+    
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+    
+    // Platform configurations
+    const PLATFORMS = [
+      { id: 'all', name: 'All', color: '#8b5cf6', icon: '🌐' },
+      { id: 'facebook', name: 'Facebook', color: '#1877f2', icon: '📘' },
+      { id: 'instagram', name: 'Instagram', color: '#e4405f', icon: '📷' },
+      { id: 'tiktok', name: 'TikTok', color: '#000000', icon: '🎵' },
+      { id: 'youtube', name: 'YouTube', color: '#ff0000', icon: '📺' },
+      { id: 'twitter', name: 'Twitter', color: '#1da1f2', icon: '🐦' }
+    ];
+    
+    // Toast Component
+    const Toast = ({ message, type, onClose }) => {
+      useEffect(() => {
+        const timer = setTimeout(onClose, 3000);
+        return () => clearTimeout(timer);
+      }, [onClose]);
+      
+      const bgColor = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-violet-600';
+      
+      return (
+        <div className={`fixed top-4 left-1/2 transform -translate-x-1/2 z-50 ${bgColor} px-6 py-3 rounded-xl shadow-2xl animate-slideUp flex items-center gap-2`}>
+          <span>{type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ'}</span>
+          <span className="font-medium">{message}</span>
+        </div>
+      );
+    };
+    
+    // Header Component
+    const Header = ({ searchQuery, setSearchQuery }) => {
+      return (
+        <header className="sticky top-0 z-40 bg-black border-b border-gray-800 px-4 py-3">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <div className="w-10 h-10 bg-gradient-to-br from-violet-600 to-purple-800 rounded-xl flex items-center justify-center font-bold text-lg">
+                D
+              </div>
+              <div>
+                <h1 className="font-bold text-lg tracking-tight" style={{ fontFamily: 'Space Grotesk' }}>
+                  Dark Shop
+                </h1>
+                <p className="text-xs text-gray-500">Official Marketplace</p>
+              </div>
+            </div>
+            <div className="flex-1 max-w-md">
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search products..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-2 pl-10 text-sm focus:outline-none focus:border-violet-500 transition-all"
+                />
+                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </header>
+      );
+    };
+    
+    // Category Bar Component
+    const CategoryBar = ({ activeCategory, setActiveCategory }) => {
+      return (
+        <div className="sticky top-16 z-30 bg-black border-b border-gray-900 px-4 py-3">
+          <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+            {PLATFORMS.map((platform) => (
+              <button
+                key={platform.id}
+                onClick={() => setActiveCategory(platform.id)}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${
+                  activeCategory === platform.id
+                    ? 'bg-violet-600 text-white shadow-lg'
+                    : 'bg-gray-900 text-gray-400 hover:bg-gray-800'
+                }`}
+              >
+                <span>{platform.icon}</span>
+                <span>{platform.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    };
+    
+    // Product Card Component
+    const ProductCard = ({ product, onBuy, onFavorite, isFavorite }) => {
+      const platform = PLATFORMS.find(p => p.id === product.platform);
+      
+      return (
+        <div className="bg-gray-900 rounded-2xl overflow-hidden border border-gray-800 hover:border-violet-500/50 transition-all duration-300 hover:shadow-xl hover:shadow-violet-500/10 animate-fadeIn group">
+          <div className="h-32 relative overflow-hidden" style={{ backgroundColor: platform?.color || '#333' }}>
+            <div className="absolute inset-0 bg-black/40" />
+            <div className="absolute inset-0 flex items-center justify-center text-4xl">
+              {platform?.icon}
+            </div>
+            <div className="absolute top-2 right-2">
+              <span className="px-2 py-1 bg-black/50 rounded-lg text-xs font-medium backdrop-blur-sm">
+                {platform?.name}
+              </span>
+            </div>
+          </div>
+          
+          <div className="p-4">
+            <p className="text-gray-300 text-sm mb-3 line-clamp-2">{product.description}</p>
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-2xl font-bold text-white">${product.price}</span>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => onFavorite(product.id)}
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+                    isFavorite 
+                      ? 'bg-red-500/20 text-red-500' 
+                      : 'bg-gray-800 text-gray-400 hover:text-red-500'
+                  }`}
+                >
+                  {isFavorite ? '❤️' : '🤍'}
+                </button>
+                <button
+                  onClick={() => onBuy(product)}
+                  className="px-4 py-2 bg-violet-600 hover:bg-violet-500 rounded-xl text-sm font-medium transition-all hover:shadow-lg hover:shadow-violet-500/25"
+                >
+                  Buy Now
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+    
+    // Home Page
+    const HomePage = ({ products, activeCategory, searchQuery, onBuy, onFavorite, favorites }) => {
+      const filteredProducts = products.filter(p => {
+        const matchesCategory = activeCategory === 'all' || p.platform === activeCategory;
+        const matchesSearch = p.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                             p.platform.toLowerCase().includes(searchQuery.toLowerCase());
+        return matchesCategory && matchesSearch;
+      });
+      
+      return (
+        <div className="p-4 pb-24">
+          {filteredProducts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <div className="text-6xl mb-4">📦</div>
+              <h3 className="text-xl font-semibold text-gray-300 mb-2">No products found</h3>
+              <p className="text-gray-500">Try a different search or category</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {filteredProducts.map((product, index) => (
+                <div key={product.id} style={{ animationDelay: `${index * 0.05}s` }}>
+                  <ProductCard
+                    product={product}
+                    onBuy={onBuy}
+                    onFavorite={onFavorite}
+                    isFavorite={favorites.includes(product.id)}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    };
+    
+    // Sell Page
+    const SellPage = ({ onAddProduct, userProducts }) => {
+      const [formData, setFormData] = useState({
+        platform: '',
+        price: '',
+        description: '',
+        accountDetails: ''
+      });
+      const [errors, setErrors] = useState({});
+      
+      const validateForm = () => {
+        const newErrors = {};
+        
+        if (!formData.platform) {
+          newErrors.platform = 'Please select a platform';
+        } else if (!PLATFORMS.slice(1).map(p => p.id).includes(formData.platform)) {
+          newErrors.platform = 'Invalid platform selected';
+        }
+        
+        if (!formData.price || isNaN(formData.price) || parseFloat(formData.price) <= 0) {
+          newErrors.price = 'Please enter a valid price';
+        }
+        
+        if (!formData.description || formData.description.length < 10) {
+          newErrors.description = 'Description must be at least 10 characters';
+        }
+        
+        if (!formData.accountDetails || formData.accountDetails.length < 5) {
+          newErrors.accountDetails = 'Please enter account details';
+        }
+        
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+      };
+      
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (validateForm()) {
+          onAddProduct({
+            ...formData,
+            price: parseFloat(formData.price),
+            id: Date.now().toString(),
+            createdAt: new Date().toISOString()
+          });
+          setFormData({ platform: '', price: '', description: '', accountDetails: '' });
+          setErrors({});
+        }
+      };
+      
+      return (
+        <div className="p-4 pb-24">
+          <div className="max-w-lg mx-auto">
+            <div className="bg-gray-900 rounded-2xl border border-gray-800 p-6 mb-6">
+              <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+                <span className="w-8 h-8 bg-violet-600 rounded-lg flex items-center justify-center text-sm">+</span>
+                List New Product
+              </h2>
+              
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">Platform *</label>
+                  <select
+                    value={formData.platform}
+                    onChange={(e) => setFormData({...formData, platform: e.target.value})}
+                    className={`w-full bg-gray-800 border ${errors.platform ? 'border-red-500' : 'border-gray-700'} rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500 transition-all`}
+                  >
+                    <option value="">Select Platform</option>
+                    {PLATFORMS.slice(1).map(p => (
+                      <option key={p.id} value={p.id}>{p.icon} {p.name}</option>
+                    ))}
+                  </select>
+                  {errors.platform && <p className="text-red-500 text-xs mt-1">{errors.platform}</p>}
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">Price ($) *</label>
+                  <input
+                    type="number"
+                    value={formData.price}
+                    onChange={(e) => setFormData({...formData, price: e.target.value})}
+                    placeholder="Enter price"
+                    className={`w-full bg-gray-800 border ${errors.price ? 'border-red-500' : 'border-gray-700'} rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500 transition-all`}
+                  />
+                  {errors.price && <p className="text-red-500 text-xs mt-1">{errors.price}</p>}
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">Description *</label>
+                  <textarea
+                    value={formData.description}
+                    onChange={(e) => setFormData({...formData, description: e.target.value})}
+                    placeholder="Describe your product..."
+                    rows={3}
+                    className={`w-full bg-gray-800 border ${errors.description ? 'border-red-500' : 'border-gray-700'} rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500 transition-all resize-none`}
+                  />
+                  {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description}</p>}
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">Account Details *</label>
+                  <textarea
+                    value={formData.accountDetails}
+                    onChange={(e) => setFormData({...formData, accountDetails: e.target.value})}
+                    placeholder="Username, password, or other details..."
+                    rows={2}
+                    className={`w-full bg-gray-800 border ${errors.accountDetails ? 'border-red-500' : 'border-gray-700'} rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500 transition-all resize-none`}
+                  />
+                  {errors.accountDetails && <p className="text-red-500 text-xs mt-1">{errors.accountDetails}</p>}
+                </div>
+                
+                <button
+                  type="submit"
+                  className="w-full bg-violet-600 hover:bg-violet-500 text-white font-medium py-3 rounded-xl transition-all hover:shadow-lg hover:shadow-violet-500/25"
+                >
+                  List Product
+                </button>
+              </form>
+            </div>
+            
+            {userProducts.length > 0 && (
+              <div className="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                <h3 className="text-lg font-semibold mb-4">Your Listings ({userProducts.length})</h3>
+                <div className="space-y-3">
+                  {userProducts.map(product => {
+                    const platform = PLATFORMS.find(p => p.id === product.platform);
+                    return (
+                      <div key={product.id} className="flex items-center gap-3 bg-gray-800 rounded-xl p-3">
+                        <div className="w-10 h-10 rounded-lg flex items-center justify-center text-xl" style={{ backgroundColor: platform?.color }}>
+                          {platform?.icon}
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium truncate">{product.description}</p>
+                          <p className="text-violet-400 font-bold">${product.price}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+    
+    // Orders Page
+    const OrdersPage = ({ orders }) => {
+      return (
+        <div className="p-4 pb-24">
+          <h2 className="text-xl font-bold mb-6">My Orders</h2>
+          
+          {orders.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <div className="text-6xl mb-4">🛒</div>
+              <h3 className="text-xl font-semibold text-gray-300 mb-2">No orders yet</h3>
+              <p className="text-gray-500">Your purchased items will appear here</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {orders.map((order, index) => {
+                const platform = PLATFORMS.find(p => p.id === order.platform);
+                return (
+                  <div key={order.id} className="bg-gray-900 rounded-2xl border border-gray-800 p-4 animate-slideUp" style={{ animationDelay: `${index * 0.1}s` }}>
+                    <div className="flex items-start gap-4">
+                      <div className="w-16 h-16 rounded-xl flex items-center justify-center text-2xl" style={{ backgroundColor: platform?.color }}>
+                        {platform?.icon}
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="px-2 py-1 bg-emerald-500/20 text-emerald-400 rounded-lg text-xs font-medium">
+                            ✓ Purchased
+                          </span>
+                          <span className="text-gray-500 text-xs">
+                            {new Date(order.purchasedAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <p className="text-gray-300 text-sm mb-2">{order.description}</p>
+                        <div className="bg-gray-800 rounded-lg p-3 mt-3">
+                          <p className="text-xs text-gray-400 mb-1">Account Details:</p>
+                          <p className="text-sm font-mono text-white">{order.accountDetails}</p>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between">
+                          <span className="text-xl font-bold text-white">${order.price}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    };
+    
+    // Favorites Page
+    const FavoritesPage = ({ favorites, products, onFavorite, onBuy }) => {
+      const favoriteProducts = products.filter(p => favorites.includes(p.id));
+      
+      return (
+        <div className="p-4 pb-24">
+          <h2 className="text-xl font-bold mb-6">Favorites</h2>
+          
+          {favoriteProducts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <div className="text-6xl mb-4">❤️</div>
+              <h3 className="text-xl font-semibold text-gray-300 mb-2">No favorites yet</h3>
+              <p className="text-gray-500">Save items you like for later</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {favoriteProducts.map((product, index) => (
+                <div key={product.id} style={{ animationDelay: `${index * 0.05}s` }}>
+                  <ProductCard
+                    product={product}
+                    onBuy={onBuy}
+                    onFavorite={onFavorite}
+                    isFavorite={true}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    };
+    
+    // Profile Page
+    const ProfilePage = ({ user, setUser, userProducts }) => {
+      const fileInputRef = useRef(null);
+      
+      const handleImageUpload = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            setUser({...user, avatar: reader.result});
+          };
+          reader.readAsDataURL(file);
+        }
+      };
+      
+      return (
+        <div className="p-4 pb-24">
+          <div className="max-w-lg mx-auto">
+            {/* Profile Card */}
+            <div className="bg-gray-900 rounded-2xl border border-gray-800 p-6 mb-6 text-center">
+              <div className="relative inline-block mb-4">
+                <div 
+                  className="w-24 h-24 rounded-full bg-gray-800 border-4 border-violet-600 overflow-hidden flex items-center justify-center text-3xl cursor-pointer hover:opacity-80 transition-opacity"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {user.avatar ? (
+                    <img src={user.avatar} alt="Avatar" className="w-full h-full object-cover" />
+                  ) : (
+                    '👤'
+                  )}
+                </div>
+                <button 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="absolute bottom-0 right-0 w-8 h-8 bg-violet-600 rounded-full flex items-center justify-center text-sm hover:bg-violet-500 transition-colors"
+                >
+                  📷
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="hidden"
+                />
+              </div>
+              
+              <h2 className="text-xl font-bold mb-1">{user.email || 'Guest User'}</h2>
+              <p className="text-gray-500 text-sm mb-4">Member since 2024</p>
+              
+              <div className="flex justify-center gap-8">
+                <div className="text-center">
+                  <p className="text-2xl font-bold text-white">{userProducts.length}</p>
+                  <p className="text-xs text-gray-500">Listings</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-2xl font-bold text-white">0</p>
+                  <p className="text-xs text-gray-500">Sales</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-2xl font-bold text-white">5.0</p>
+                  <p className="text-xs text-gray-500">Rating</p>
+                </div>
+              </div>
+            </div>
+            
+            {/* Settings */}
+            <div className="bg-gray-900 rounded-2xl border border-gray-800 p-6 mb-6">
+              <h3 className="text-lg font-semibold mb-4">Account Settings</h3>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">Email</label>
+                  <input
+                    type="email"
+                    value={user.email}
+                    onChange={(e) => setUser({...user, email: e.target.value})}
+                    placeholder="Enter your email"
+                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500 transition-all"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">Username</label>
+                  <input
+                    type="text"
+                    value={user.username}
+                    onChange={(e) => setUser({...user, username: e.target.value})}
+                    placeholder="Enter username"
+                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500 transition-all"
+                  />
+                </div>
+              </div>
+            </div>
+            
+            {/* User's Products */}
+            {userProducts.length > 0 && (
+              <div className="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                <h3 className="text-lg font-semibold mb-4">Your Store</h3>
+                <div className="space-y-3">
+                  {userProducts.map(product => {
+                    const platform = PLATFORMS.find(p => p.id === product.platform);
+                    return (
+                      <div key={product.id} className="flex items-center gap-3 bg-gray-800 rounded-xl p-3">
+                        <div className="w-12 h-12 rounded-lg flex items-center justify-center text-xl" style={{ backgroundColor: platform?.color }}>
+                          {platform?.icon}
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium truncate">{product.description}</p>
+                          <p className="text-violet-400 font-bold">${product.price}</p>
+                        </div>
+                        <div className="px-2 py-1 bg-emerald-500/20 text-emerald-400 rounded-lg text-xs">
+                          Active
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+    
+    // Bottom Navigation
+    const BottomNav = ({ activeTab, setActiveTab }) => {
+      const tabs = [
+        { id: 'home', label: 'Home', icon: '🏠' },
+        { id: 'sell', label: 'Sell', icon: '➕' },
+        { id: 'orders', label: 'Orders', icon: '📦' },
+        { id: 'favorites', label: 'Favorites', icon: '❤️' },
+        { id: 'profile', label: 'Profile', icon: '👤' }
+      ];
+      
+      return (
+        <nav className="fixed bottom-0 left-0 right-0 bg-black border-t border-gray-800 px-4 py-2 z-50">
+          <div className="flex justify-around items-center max-w-lg mx-auto">
+            {tabs.map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-all ${
+                  activeTab === tab.id 
+                    ? 'text-violet-400' 
+                    : 'text-gray-500 hover:text-gray-300'
+                }`}
+              >
+                <span className="text-xl">{tab.icon}</span>
+                <span className="text-xs font-medium">{tab.label}</span>
+                {activeTab === tab.id && (
+                  <div className="w-1 h-1 bg-violet-400 rounded-full" />
+                )}
+              </button>
+            ))}
+          </div>
+        </nav>
+      );
+    };
+    
+    // Main App
+    const App = () => {
+      const [activeTab, setActiveTab] = useState('home');
+      const [activeCategory, setActiveCategory] = useState('all');
+      const [searchQuery, setSearchQuery] = useState('');
+      const [products, setProducts] = useState([]);
+      const [orders, setOrders] = useState([]);
+      const [favorites, setFavorites] = useState([]);
+      const [user, setUser] = useState({ email: '', username: '', avatar: null });
+      const [toast, setToast] = useState(null);
+      
+      // Load data from localStorage
+      useEffect(() => {
+        const savedProducts = localStorage.getItem('darkshop_products');
+        const savedOrders = localStorage.getItem('darkshop_orders');
+        const savedFavorites = localStorage.getItem('darkshop_favorites');
+        const savedUser = localStorage.getItem('darkshop_user');
+        
+        if (savedProducts) setProducts(JSON.parse(savedProducts));
+        if (savedOrders) setOrders(JSON.parse(savedOrders));
+        if (savedFavorites) setFavorites(JSON.parse(savedFavorites));
+        if (savedUser) setUser(JSON.parse(savedUser));
+        
+        // Add sample products if empty
+        if (!savedProducts) {
+          const sampleProducts = [
+            { id: '1', platform: 'facebook', price: 25, description: 'Premium Facebook account with 5K friends, verified and active since 2019', accountDetails: 'email: sample@fb.com | pass: sample123', createdAt: new Date().toISOString() },
+            { id: '2', platform: 'instagram', price: 45, description: 'Instagram business account with 10K followers, high engagement rate', accountDetails: 'user: instabusiness | pass: secure456', createdAt: new Date().toISOString() },
+            { id: '3', platform: 'tiktok', price: 35, description: 'TikTok creator account with 50K followers, monetization enabled', accountDetails: 'email: tiktok@creator.com | pass: tiktok789', createdAt: new Date().toISOString() },
+            { id: '4', platform: 'youtube', price: 120, description: 'YouTube channel with 100K subscribers, monetized, clean history', accountDetails: 'email: yt@channel.com | pass: youtube123', createdAt: new Date().toISOString() },
+            { id: '5', platform: 'twitter', price: 15, description: 'Twitter account with 2K followers, perfect for marketing', accountDetails: 'user: twitterpro | pass: twitter456', createdAt: new Date().toISOString() },
+            { id: '6', platform: 'instagram', price: 80, description: 'Instagram niche account with 25K followers in fitness niche', accountDetails: 'email: fitness@ig.com | pass: fitness789', createdAt: new Date().toISOString() }
+          ];
+          setProducts(sampleProducts);
+          localStorage.setItem('darkshop_products', JSON.stringify(sampleProducts));
+        }
+      }, []);
+      
+      // Save to localStorage
+      useEffect(() => {
+        localStorage.setItem('darkshop_products', JSON.stringify(products));
+      }, [products]);
+      
+      useEffect(() => {
+        localStorage.setItem('darkshop_orders', JSON.stringify(orders));
+      }, [orders]);
+      
+      useEffect(() => {
+        localStorage.setItem('darkshop_favorites', JSON.stringify(favorites));
+      }, [favorites]);
+      
+      useEffect(() => {
+        localStorage.setItem('darkshop_user', JSON.stringify(user));
+      }, [user]);
+      
+      const showToast = (message, type) => {
+        setToast({ message, type });
+      };
+      
+      const handleBuy = (product) => {
+        const order = {
+          ...product,
+          purchasedAt: new Date().toISOString()
+        };
+        setOrders(prev => [order, ...prev]);
+        showToast('Purchase successful! Check your orders.', 'success');
+      };
+      
+      const handleFavorite = (productId) => {
+        setFavorites(prev => {
+          if (prev.includes(productId)) {
+            showToast('Removed from favorites', 'info');
+            return prev.filter(id => id !== productId);
+          } else {
+            showToast('Added to favorites ❤️', 'success');
+            return [...prev, productId];
+          }
+        });
+      };
+      
+      const handleAddProduct = (product) => {
+        setProducts(prev => [product, ...prev]);
+        showToast('Product listed successfully!', 'success');
+      };
+      
+      const userProducts = products.filter(p => p.userId === user.email || true);
+      
+      return (
+        <div className="min-h-screen bg-black">
+          {toast && (
+            <Toast
+              message={toast.message}
+              type={toast.type}
+              onClose={() => setToast(null)}
+            />
+          )}
+          
+          <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+          
+          {activeTab === 'home' && (
+            <>
+              <CategoryBar activeCategory={activeCategory} setActiveCategory={setActiveCategory} />
+              <HomePage
+                products={products}
+                activeCategory={activeCategory}
+                searchQuery={searchQuery}
+                onBuy={handleBuy}
+                onFavorite={handleFavorite}
+                favorites={favorites}
+              />
+            </>
+          )}
+          
+          {activeTab === 'sell' && (
+            <SellPage onAddProduct={handleAddProduct} userProducts={products.slice(0, 5)} />
+          )}
+          
+          {activeTab === 'orders' && (
+            <OrdersPage orders={orders} />
+          )}
+          
+          {activeTab === 'favorites' && (
+            <FavoritesPage
+              favorites={favorites}
+              products={products}
+              onFavorite={handleFavorite}
+              onBuy={handleBuy}
+            />
+          )}
+          
+          {activeTab === 'profile' && (
+            <ProfilePage user={user} setUser={setUser} userProducts={products.slice(0, 5)} />
+          )}
+          
+          <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
+        </div>
+      );
+    };
+    
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
